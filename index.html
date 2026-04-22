@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nihil Community</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --surface: #111111;
+      --surface2: #1a1a1a;
+      --border: #222222;
+      --accent: #e8ff47;
+      --accent2: #ff4747;
+      --text: #f0f0f0;
+      --muted: #666666;
+      --radius: 2px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Grain overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 1000;
+      opacity: 0.4;
+    }
+
+    /* AUTH SCREEN */
+    #auth-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      position: relative;
+    }
+
+    #auth-screen::after {
+      content: 'NIHIL';
+      position: fixed;
+      bottom: -40px;
+      right: -20px;
+      font-family: 'Syne', sans-serif;
+      font-size: 200px;
+      font-weight: 800;
+      color: var(--surface2);
+      pointer-events: none;
+      letter-spacing: -8px;
+      z-index: 0;
+    }
+
+    .auth-box {
+      width: 100%;
+      max-width: 420px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .auth-logo {
+      font-family: 'Syne', sans-serif;
+      font-size: 42px;
+      font-weight: 800;
+      letter-spacing: -2px;
+      margin-bottom: 4px;
+    }
+
+    .auth-logo span {
+      color: var(--accent);
+    }
+
+    .auth-tagline {
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      margin-bottom: 40px;
+    }
+
+    .auth-tabs {
+      display: flex;
+      gap: 0;
+      margin-bottom: 32px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .auth-tab {
+      padding: 12px 24px;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+      position: relative;
+      transition: color 0.2s;
+    }
+
+    .auth-tab.active {
+      color: var(--accent);
+    }
+
+    .auth-tab.active::after {
+      content: '';
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--accent);
+    }
+
+    .auth-form { display: flex; flex-direction: column; gap: 16px; }
+
+    .field label {
+      display: block;
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .field input:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-primary {
+      padding: 14px;
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: var(--radius);
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      margin-top: 8px;
+    }
+
+    .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(0); }
+
+    .auth-error {
+      background: #1a0000;
+      border: 1px solid #ff4747;
+      color: #ff4747;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      font-size: 12px;
+      display: none;
+    }
+
+    /* APP SCREEN */
+    #app-screen { display: none; min-height: 100vh; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(10,10,10,0.95);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+    }
+
+    .topbar-logo {
+      font-family: 'Syne', sans-serif;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -1px;
+    }
+
+    .topbar-logo span { color: var(--accent); }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .user-badge {
+      font-size: 11px;
+      letter-spacing: 1px;
+      color: var(--muted);
+    }
+
+    .user-badge strong {
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .btn-logout {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 14px;
+      border-radius: var(--radius);
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-logout:hover {
+      border-color: var(--accent2);
+      color: var(--accent2);
+    }
+
+    .app-layout {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 32px 24px;
+    }
+
+    /* POST COMPOSER */
+    .composer {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 32px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .composer::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--accent);
+    }
+
+    .composer-label {
+      font-size: 10px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .composer textarea {
+      width: 100%;
+      background: none;
+      border: none;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 14px;
+      line-height: 1.7;
+      resize: none;
+      outline: none;
+      min-height: 80px;
+    }
+
+    .composer textarea::placeholder { color: var(--muted); }
+
+    .composer-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .char-count {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .btn-post {
+      padding: 10px 24px;
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: var(--radius);
+      font-family: 'Syne', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .btn-post:hover { opacity: 0.85; }
+    .btn-post:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* FEED */
+    .feed-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .feed-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .btn-refresh {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      transition: all 0.2s;
+    }
+
+    .btn-refresh:hover { color: var(--text); border-color: var(--muted); }
+
+    .feed { display: flex; flex-direction: column; gap: 1px; }
+
+    .post-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      transition: border-color 0.2s;
+      animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .post-card:hover { border-color: #333; }
+
+    .post-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .post-author {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--accent);
+      letter-spacing: 1px;
+    }
+
+    .post-date {
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 1px;
+    }
+
+    .post-text {
+      font-size: 14px;
+      line-height: 1.75;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .feed-empty {
+      text-align: center;
+      padding: 60px 24px;
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .feed-loading {
+      text-align: center;
+      padding: 40px;
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 2px;
+    }
+
+    .post-error {
+      background: #1a0000;
+      border: 1px solid #ff4747;
+      color: #ff4747;
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      font-size: 11px;
+      margin-top: 10px;
+      display: none;
+    }
+
+    /* TOAST */
+    .toast {
+      position: fixed;
+      bottom: 32px;
+      right: 32px;
+      background: var(--accent);
+      color: #000;
+      padding: 12px 20px;
+      border-radius: var(--radius);
+      font-family: 'Syne', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 9999;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .toast.error {
+      background: var(--accent2);
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+
+<!-- AUTH SCREEN -->
+<div id="auth-screen">
+  <div class="auth-box">
+    <div class="auth-logo">Nihil<span>.</span></div>
+    <div class="auth-tagline">Community — Diga o que pensa</div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchTab('login')">Login</button>
+      <button class="auth-tab" onclick="switchTab('register')">Registrar</button>
+    </div>
+
+    <div class="auth-form">
+      <div class="field">
+        <label>Username</label>
+        <input type="text" id="auth-username" placeholder="seu_username" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label>Senha</label>
+        <input type="password" id="auth-senha" placeholder="••••••••" />
+      </div>
+      <div class="auth-error" id="auth-error"></div>
+      <button class="btn-primary" id="auth-btn" onclick="handleAuth()">Entrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- APP SCREEN -->
+<div id="app-screen">
+  <div class="topbar">
+    <div class="topbar-logo">Nihil<span>.</span></div>
+    <div class="topbar-right">
+      <div class="user-badge">logado como <strong id="display-username"></strong></div>
+      <button class="btn-logout" onclick="logout()">Sair</button>
+    </div>
+  </div>
+
+  <div class="app-layout">
+    <div class="composer">
+      <div class="composer-label">// novo post</div>
+      <textarea id="post-texto" placeholder="O que está acontecendo?" maxlength="280" oninput="updateCharCount()"></textarea>
+      <div class="composer-footer">
+        <span class="char-count"><span id="char-count">0</span>/280</span>
+        <button class="btn-post" id="btn-postar" onclick="criarPost()">Publicar</button>
+      </div>
+      <div class="post-error" id="post-error"></div>
+    </div>
+
+    <div class="feed-header">
+      <div class="feed-title">// feed</div>
+      <button class="btn-refresh" onclick="carregarPosts()">↻ Atualizar</button>
+    </div>  
+
+    <div class="feed" id="feed">
+      <div class="feed-loading">Carregando posts...</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const API = 'https://nihil-community-api.onrender.com';
+  let token = localStorage.getItem('nihil_token');
+  let username = localStorage.getItem('nihil_username');
+  let usuarioId = localStorage.getItem('nihil_id');
+  let currentTab = 'login';
+
+  // Init
+  if (token) showApp();
+
+  function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.auth-tab').forEach((t, i) => {
+      t.classList.toggle('active', (i === 0 && tab === 'login') || (i === 1 && tab === 'register'));
+    });
+    document.getElementById('auth-btn').textContent = tab === 'login' ? 'Entrar' : 'Criar conta';
+    document.getElementById('auth-error').style.display = 'none';
+  }
+
+  async function handleAuth() {
+    const user = document.getElementById('auth-username').value.trim();
+    const senha = document.getElementById('auth-senha').value.trim();
+    const errEl = document.getElementById('auth-error');
+
+    errEl.style.display = 'none';
+
+    if (!user || !senha) {
+      errEl.textContent = 'Preencha todos os campos.';
+      errEl.style.display = 'block';
+      return;
+    }
+
+    if (currentTab === 'register') {
+      try {
+        const res = await fetch(`${API}/usuarios`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: user, senha })
+        });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        usuarioId = data.id;
+        showToast('Conta criada! Fazendo login...');
+        await doLogin(user, senha);
+      } catch {
+        errEl.textContent = 'Erro ao criar conta. Tente outro username.';
+        errEl.style.display = 'block';
+      }
+    } else {
+      await doLogin(user, senha);
+    }
+  }
+
+  async function doLogin(user, senha) {
+    const errEl = document.getElementById('auth-error');
+    try {
+      const res = await fetch(`${API}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ usuario: user, senha })
+      });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      token = data.token;
+      username = user;
+
+      // Busca id do usuario
+      if (!usuarioId) {
+        const uRes = await fetch(`${API}/usuarios/${user}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (uRes.ok) {
+          const u = await uRes.json();
+          usuarioId = u.id;
+        }
+      }
+
+      localStorage.setItem('nihil_token', token);
+      localStorage.setItem('nihil_username', username);
+      localStorage.setItem('nihil_id', usuarioId);
+      showApp();
+    } catch {
+      errEl.textContent = 'Username ou senha incorretos.';
+      errEl.style.display = 'block';
+    }
+  }
+
+  function showApp() {
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('app-screen').style.display = 'block';
+    document.getElementById('display-username').textContent = username || localStorage.getItem('nihil_username');
+    carregarPosts();
+  }
+
+  function logout() {
+    localStorage.removeItem('nihil_token');
+    localStorage.removeItem('nihil_username');
+    localStorage.removeItem('nihil_id');
+    token = null; username = null; usuarioId = null;
+    document.getElementById('auth-screen').style.display = 'flex';
+    document.getElementById('app-screen').style.display = 'none';
+    document.getElementById('auth-username').value = '';
+    document.getElementById('auth-senha').value = '';
+  }
+
+  function updateCharCount() {
+    const val = document.getElementById('post-texto').value.length;
+    document.getElementById('char-count').textContent = val;
+    document.getElementById('btn-postar').disabled = val === 0;
+  }
+
+  async function criarPost() {
+    const texto = document.getElementById('post-texto').value.trim();
+    const errEl = document.getElementById('post-error');
+    errEl.style.display = 'none';
+
+    if (!texto) return;
+
+    const btn = document.getElementById('btn-postar');
+    btn.disabled = true;
+    btn.textContent = '...';
+
+    try {
+      const res = await fetch(`${API}/posts`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          texto,
+          usuario: { id: parseInt(usuarioId) }
+        })
+      });
+
+      if (!res.ok) throw new Error();
+
+      document.getElementById('post-texto').value = '';
+      document.getElementById('char-count').textContent = '0';
+      showToast('Post publicado!');
+      carregarPosts();
+    } catch {
+      errEl.textContent = 'Erro ao publicar. Tente novamente.';
+      errEl.style.display = 'block';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Publicar';
+    }
+  }
+
+  async function carregarPosts() {
+    const feed = document.getElementById('feed');
+    feed.innerHTML = '<div class="feed-loading">Carregando...</div>';
+
+    try {
+      const res = await fetch(`${API}/posts`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (!res.ok) throw new Error();
+
+      const posts = await res.json();
+
+      if (posts.length === 0) {
+        feed.innerHTML = '<div class="feed-empty">Nenhum post ainda. Seja o primeiro.</div>';
+        return;
+      }
+
+      const sorted = posts.sort((a, b) => new Date(b.dataCriacao) - new Date(a.dataCriacao));
+
+      feed.innerHTML = sorted.map(p => `
+        <div class="post-card">
+          <div class="post-meta">
+            <span class="post-author">@${p.usuario?.username || 'usuario'}</span>
+            <span class="post-date">${formatDate(p.dataCriacao)}</span>
+          </div>
+          <div class="post-text">${escapeHtml(p.texto)}</div>
+        </div>
+      `).join('');
+    } catch {
+      feed.innerHTML = '<div class="feed-empty">Erro ao carregar posts.</div>';
+    }
+  }
+
+  function formatDate(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }) +
+      ' · ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function escapeHtml(text) {
+    return text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function showToast(msg, isError = false) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast' + (isError ? ' error' : '') + ' show';
+    setTimeout(() => t.className = 'toast' + (isError ? ' error' : ''), 2500);
+  }
+
+  document.getElementById('auth-senha')?.addEventListener('keydown', e => {
+    if (e.key === 'Enter') handleAuth();
+  });
+</script>
+</body>
+</html>
